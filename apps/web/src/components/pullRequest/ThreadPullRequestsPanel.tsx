@@ -115,7 +115,7 @@ function LinkRowImpl({
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const openPrLink = useOpenPrLink(threadRef);
+  const openPrLink = useOpenPrLink(threadRef, { openMiddleClickInApp: true });
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const menuAnchor = menuPosition
@@ -179,6 +179,12 @@ function LinkRowImpl({
       <a
         href={link.url}
         onClick={(event) => openPrLink(event, link.url, threadRef)}
+        onMouseDown={(event) => {
+          if (event.button === 1) event.preventDefault();
+        }}
+        onAuxClick={(event) => {
+          if (event.button === 1) openPrLink(event, link.url, threadRef);
+        }}
         // Outside drops use the URL; the composer uses this context-chip payload.
         onDragStart={
           snapshot === null

@@ -12,6 +12,7 @@ import {
 import { memo, type RefCallback } from "react";
 
 import { cn } from "~/lib/utils";
+import { readLocalApi } from "~/localApi";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 
 import { PullRequestChecksPopover } from "./PullRequestChecksPopover";
@@ -121,7 +122,19 @@ function PullRequestRowImpl({
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        onClick={() => onSelect(entry)}
+        onClick={(event) => {
+          if (event.ctrlKey || event.metaKey)
+            void readLocalApi()?.shell.openExternal(entry.url).catch(console.error);
+          else onSelect(entry);
+        }}
+        onMouseDown={(event) => {
+          if (event.button === 1) event.preventDefault();
+        }}
+        onAuxClick={(event) => {
+          if (event.button !== 1) return;
+          event.preventDefault();
+          onSelect(entry);
+        }}
         onPointerEnter={() => onIntent?.(entry)}
         onPointerLeave={(event) => {
           if (event.currentTarget !== document.activeElement) onIntent?.(null);

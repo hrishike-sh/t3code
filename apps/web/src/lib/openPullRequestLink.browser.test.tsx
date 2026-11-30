@@ -38,7 +38,7 @@ import { ToastProvider } from "../components/ui/toast";
 import { AppAtomRegistryProvider } from "../rpc/atomRegistry";
 import { ISSUES_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
-import { useOpenChangeRequestLink } from "./openPullRequestLink";
+import { useOpenChangeRequestLink, useOpenPrLink } from "./openPullRequestLink";
 
 const environmentId = EnvironmentId.make("local");
 const threadRef = scopeThreadRef(environmentId, ThreadId.make("thread"));
@@ -91,6 +91,19 @@ function ThreadPullRequestLink() {
   );
 }
 
+function LinkedItemsPullRequestLink() {
+  const open = useOpenPrLink(threadRef, { openMiddleClickInApp: true });
+  return (
+    <a
+      href={pullRequestUrl}
+      onClick={(event) => open(event, pullRequestUrl)}
+      onAuxClick={(event) => open(event, pullRequestUrl)}
+    >
+      Linked pull request
+    </a>
+  );
+}
+
 function setup() {
   state.projects = undefined;
   state.preview.mockReset().mockResolvedValue(AsyncResult.success({ sources: [] }));
@@ -106,6 +119,24 @@ function setup() {
   });
   useRightPanelStore.setState({ byThreadKey: {}, userActionRevisionByThreadKey: {} });
 }
+
+it("opens a middle-clicked linked pull request in a tab even with external links preferred", async () => {
+  setup();
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, pullRequestLinksOpenInApp: false });
+  await using screen = await render(
+    <AppAtomRegistryProvider>
+      <LinkedItemsPullRequestLink />
+    </AppAtomRegistryProvider>,
+  );
+  const link = screen.getByRole("link", { name: "Linked pull request" }).element();
+  const middleClick = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+  await act(() => link.dispatchEvent(middleClick));
+  expect(middleClick.defaultPrevented).toBe(true);
+  expect(useRightPanelStore.getState().byThreadKey[scopedThreadKey(threadRef)]?.surfaces).toEqual([
+    expect.objectContaining({ kind: "pull-request", number: 86, url: pullRequestUrl }),
+  ]);
+  expect(state.openLink).not.toHaveBeenCalled();
+});
 
 it.each([
   ["shiftKey", commitUrl],
